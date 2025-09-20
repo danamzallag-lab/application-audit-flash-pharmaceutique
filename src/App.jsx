@@ -66,43 +66,136 @@ const AuditFlashApp = () => {
     }
   ]);
 
-  const [actionPlan, setActionPlan] = useState([
-    {
-      echeance: '30 JOURS',
-      action: "Former l'équipe sur le code TPH en télésoin",
-      responsable: 'Dr. Martin',
-      statut: 'En cours',
-      avancement: 50
-    },
-    {
-      echeance: '30 JOURS',
-      action: 'Afficher aide-mémoire codes près des postes',
-      responsable: 'Sophie',
-      statut: 'Terminé',
-      avancement: 100
-    },
-    {
-      echeance: '60 JOURS',
-      action: 'Créer pochettes pré-constituées par thème',
-      responsable: 'Marc',
-      statut: 'À faire',
-      avancement: 0
-    },
-    {
-      echeance: '60 JOURS',
-      action: 'Automatiser les alertes fenêtre 12 mois',
-      responsable: 'IT Support',
-      statut: 'À faire',
-      avancement: 0
-    },
-    {
+  // Génération automatique du plan d'action basé sur les anomalies
+  const generateActionPlan = () => {
+    const actions = [];
+    const anomalies = {
+      'TPH': auditData.filter(d => !d.tph).length,
+      'Codes': auditData.filter(d => !d.codes).length,
+      'Pièces': auditData.filter(d => !d.pieces).length,
+      'Jalons': auditData.filter(d => !d.jalons).length,
+      'TAC': auditData.filter(d => !d.tac).length,
+      'Fenêtre': auditData.filter(d => !d.fenetre).length
+    };
+
+    // Actions prioritaires (30 jours) pour les anomalies les plus fréquentes
+    if (anomalies.TPH > 0) {
+      actions.push({
+        echeance: '30 JOURS',
+        action: `Former l'équipe sur le code TPH en télésoin (${anomalies.TPH} dossier${anomalies.TPH > 1 ? 's' : ''} concerné${anomalies.TPH > 1 ? 's' : ''})`,
+        responsable: 'Dr. Martin',
+        statut: 'À faire',
+        avancement: 0,
+        priorite: 'haute'
+      });
+    }
+
+    if (anomalies.Codes > 0) {
+      actions.push({
+        echeance: '30 JOURS',
+        action: `Afficher aide-mémoire codes près des postes (${anomalies.Codes} erreur${anomalies.Codes > 1 ? 's' : ''})`,
+        responsable: 'Sophie',
+        statut: 'À faire',
+        avancement: 0,
+        priorite: 'haute'
+      });
+    }
+
+    if (anomalies.TAC > 0) {
+      actions.push({
+        echeance: '30 JOURS',
+        action: `Révision procédure TAC à l'adhésion (${anomalies.TAC} manquant${anomalies.TAC > 1 ? 's' : ''})`,
+        responsable: 'Pharmacien titulaire',
+        statut: 'À faire',
+        avancement: 0,
+        priorite: 'haute'
+      });
+    }
+
+    // Actions à moyen terme (60 jours)
+    if (anomalies.Fenêtre > 0) {
+      actions.push({
+        echeance: '60 JOURS',
+        action: `Automatiser les alertes fenêtre 12 mois (${anomalies.Fenêtre} non respectée${anomalies.Fenêtre > 1 ? 's' : ''})`,
+        responsable: 'IT Support',
+        statut: 'À faire',
+        avancement: 0,
+        priorite: 'moyenne'
+      });
+    }
+
+    if (anomalies.Pièces > 0) {
+      actions.push({
+        echeance: '60 JOURS',
+        action: `Créer pochettes pré-constituées par thème (${anomalies.Pièces} dossier${anomalies.Pièces > 1 ? 's' : ''} incomplet${anomalies.Pièces > 1 ? 's' : ''})`,
+        responsable: 'Marc',
+        statut: 'À faire',
+        avancement: 0,
+        priorite: 'moyenne'
+      });
+    }
+
+    if (anomalies.Jalons > 0) {
+      actions.push({
+        echeance: '60 JOURS',
+        action: `Formation sur la documentation des jalons (${anomalies.Jalons} manquant${anomalies.Jalons > 1 ? 's' : ''})`,
+        responsable: 'Responsable qualité',
+        statut: 'À faire',
+        avancement: 0,
+        priorite: 'moyenne'
+      });
+    }
+
+    // Action de contrôle (90 jours)
+    actions.push({
       echeance: '90 JOURS',
       action: 'Réaliser nouvel audit de contrôle',
       responsable: 'Dr. Martin',
       statut: 'À faire',
-      avancement: 0
+      avancement: 0,
+      priorite: 'normale'
+    });
+
+    // Si aucune anomalie, ajouter des actions préventives
+    if (Object.values(anomalies).every(v => v === 0)) {
+      actions.length = 0; // Vider les actions
+      actions.push(
+        {
+          echeance: '30 JOURS',
+          action: 'Maintenir le niveau d\'excellence - Formation continue',
+          responsable: 'Équipe',
+          statut: 'À faire',
+          avancement: 0,
+          priorite: 'normale'
+        },
+        {
+          echeance: '60 JOURS',
+          action: 'Partager les bonnes pratiques avec autres officines',
+          responsable: 'Dr. Martin',
+          statut: 'À faire',
+          avancement: 0,
+          priorite: 'normale'
+        },
+        {
+          echeance: '90 JOURS',
+          action: 'Audit de maintien de la qualité',
+          responsable: 'Responsable qualité',
+          statut: 'À faire',
+          avancement: 0,
+          priorite: 'normale'
+        }
+      );
     }
-  ]);
+
+    return actions;
+  };
+
+  const [actionPlan, setActionPlan] = useState(generateActionPlan());
+
+  // Mettre à jour le plan d'action quand les données d'audit changent
+  useEffect(() => {
+    setActionPlan(generateActionPlan());
+  }, [auditData]);
 
   const calculateScore = (dossier) => {
     const criteria = ['tac', 'jalons', 'codes', 'tph', 'fenetre', 'pieces'];
@@ -146,6 +239,19 @@ const AuditFlashApp = () => {
   const updateDossier = (index, field, value) => {
     const newData = [...auditData];
     newData[index] = { ...newData[index], [field]: value };
+    
+    // Mettre à jour automatiquement les anomalies
+    const dossier = newData[index];
+    const anomaliesList = [];
+    if (!dossier.tac) anomaliesList.push('TAC');
+    if (!dossier.jalons) anomaliesList.push('Jalons');
+    if (!dossier.codes) anomaliesList.push('Codes');
+    if (!dossier.tph) anomaliesList.push('TPH');
+    if (!dossier.fenetre) anomaliesList.push('Fenêtre');
+    if (!dossier.pieces) anomaliesList.push('Pièces');
+    
+    newData[index].anomalies = anomaliesList.join(', ');
+    
     setAuditData(newData);
   };
 
@@ -223,7 +329,7 @@ const AuditFlashApp = () => {
             </li>
             <li className="flex items-start gap-2">
               <span className="font-bold">4.</span>
-              <span>Utiliser l'onglet "Plan d'Actions" pour le suivi 30-60-90 jours</span>
+              <span className="text-green-800 font-semibold">Le Plan d'Actions se génère automatiquement selon les anomalies détectées</span>
             </li>
             <li className="flex items-start gap-2">
               <span className="font-bold">5.</span>
@@ -340,8 +446,9 @@ const AuditFlashApp = () => {
                             <input
                               type="text"
                               value={dossier.anomalies}
-                              onChange={(e) => updateDossier(index, 'anomalies', e.target.value)}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                              readOnly
+                              className="w-full px-3 py-2 border border-gray-200 rounded-lg bg-gray-50"
+                              placeholder="Auto-généré"
                             />
                           </td>
                         </tr>
@@ -387,7 +494,7 @@ const AuditFlashApp = () => {
                     </div>
                     <div className="mt-3 flex items-center gap-2">
                       <AlertCircle className="w-4 h-4 text-red-600" />
-                      <span className="text-sm text-red-600 font-medium">TPH et Codes</span>
+                      <span className="text-sm text-red-600 font-medium">Actions requises</span>
                     </div>
                   </div>
 
@@ -450,6 +557,12 @@ const AuditFlashApp = () => {
 
             {activeTab === 'actions' && (
               <div>
+                <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
+                  <p className="text-green-800 text-sm">
+                    <span className="font-semibold">✨ Plan généré automatiquement</span> - Les actions sont adaptées aux anomalies détectées dans l'audit
+                  </p>
+                </div>
+                
                 <h3 className="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-2">
                   <Calendar className="w-6 h-6 text-blue-600" />
                   Plan d'Actions 30-60-90 Jours
@@ -478,7 +591,14 @@ const AuditFlashApp = () => {
                               {action.echeance}
                             </span>
                           </td>
-                          <td className="px-4 py-3 font-medium">{action.action}</td>
+                          <td className="px-4 py-3">
+                            <span className="font-medium">{action.action}</span>
+                            {action.priorite === 'haute' && (
+                              <span className="ml-2 inline-flex px-2 py-1 text-xs font-semibold rounded bg-red-100 text-red-700">
+                                Prioritaire
+                              </span>
+                            )}
+                          </td>
                           <td className="px-4 py-3">
                             <input
                               type="text"
